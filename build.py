@@ -1,6 +1,7 @@
 """Builds the OPSA website: wraps each page body in the shared header and footer.
 Edit CONTACT below to change the phone number or address on every page at once."""
 import os
+from datetime import date
 
 CONTACT = {
     "email": "support@opsa.in",
@@ -10,15 +11,19 @@ CONTACT = {
     "updated": "22 November 2026",
 }
 HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = "https://opsa.in/"
+PAGES = []  # filled by page(), used for sitemap.xml
 
 NAV = [("index.html", "Home"), ("about.html", "About"), ("contact.html", "Contact"),
        ("privacy.html", "Privacy"), ("terms.html", "Terms"), ("refund.html", "Refunds")]
 
 
-def page(fname, title, desc, body):
+def page(fname, title, desc, body, head=""):
     nav = "".join(
         f'<a href="{h}"{" aria-current=\"page\"" if h == fname else ""}>{t}</a>' for h, t in NAV)
     c = CONTACT
+    url = SITE if fname == "index.html" else SITE + fname
+    PAGES.append(url)
     html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -26,7 +31,19 @@ def page(fname, title, desc, body):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<link rel="icon" href="assets/favicon.png">
+<link rel="canonical" href="{url}">
+<meta name="theme-color" content="#0B2D5B">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OPSA">
+<meta property="og:locale" content="en_IN">
+<meta property="og:url" content="{url}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="{SITE}assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.png">{head}
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -66,8 +83,21 @@ def legal(fname, title, intro, sections):
 
 
 # ---------- Home ----------
-page("index.html", "OPSA | Book, hire and get it done",
-     "OPSA lets you book verified hospitality staff and fixed-price home services in a few taps.",
+HOME_LD = """
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","@id":"https://opsa.in/#org","name":"OPSA","alternateName":["OPSA Mumbai","Online Platform Services Available","opsa.in"],
+  "url":"https://opsa.in/","logo":"https://opsa.in/assets/apple-touch-icon.png","email":"{{email}}",
+  "description":"OPSA is a Mumbai-based online platform to book verified waiters, bartenders, butlers, cooks and housekeeping staff for events, caterers and hotels, plus fixed-price home services.",
+  "areaServed":{"@type":"City","name":"Mumbai"},
+  "address":{"@type":"PostalAddress","addressLocality":"Mumbai","addressRegion":"Maharashtra","addressCountry":"IN"},
+  "founder":{"@type":"Person","name":"{{owner}}"}},
+ {"@type":"WebSite","@id":"https://opsa.in/#site","name":"OPSA","url":"https://opsa.in/","publisher":{"@id":"https://opsa.in/#org"}}
+]}
+</script>"""
+
+page("index.html", "OPSA Mumbai | Hire waiters, bartenders & event staff",
+     "OPSA (opsa.in) is a Mumbai platform to book verified waiters, bartenders, butlers, cooks and housekeeping staff for weddings, parties, caterers and hotels, plus fixed-price home services.",
      """
 <section class="hero2"><div class="wrap hero-grid">
   <div>
@@ -131,13 +161,14 @@ page("index.html", "OPSA | Book, hire and get it done",
   <div><h2>Be among the first to use OPSA</h2><p>Customers, caterers, hotels and professionals: write to us and we will reach out when we launch.</p></div>
   <a class="btn" href="mailto:{{email}}">{{email}}</a>
 </div></section>
-""")
+""", head=HOME_LD)
 
 # ---------- About ----------
-page("about.html", "About OPSA", "About OPSA, Online Platform Services Available.", """
+page("about.html", "About OPSA | Event staff & home services platform, Mumbai",
+     "OPSA (Online Platform Services Available) is a Mumbai platform for hiring verified waiters, bartenders and butlers for events and caterers, and booking fixed-price home services.", """
 <div class="page-head"><div class="wrap"><h1>About OPSA</h1><p>Online Platform Services Available</p></div></div>
 <div class="prose">
-<p>OPSA is an online platform that connects customers with independent service professionals. It starts with two things
+<p>OPSA (opsa.in) is a Mumbai-based online platform that connects customers with independent service professionals. It starts with two things
 people in Mumbai need often and find hard to arrange: reliable <strong>hospitality staff</strong> for events and hotels, and
 <strong>fixed-price home services</strong>.</p>
 <p>OPSA grew out of years of hands-on experience supplying waiters, bartenders and butlers to caterers and events. We saw
@@ -156,7 +187,7 @@ fairly paid work. OPSA is built to fix both sides.</p>
 </div>""")
 
 # ---------- Contact ----------
-page("contact.html", "Contact OPSA", "Contact OPSA customer support.", """
+page("contact.html", "Contact OPSA | Mumbai", "Contact OPSA in Mumbai to book waiters, bartenders and event staff, or to join as a service professional.", """
 <div class="page-head"><div class="wrap"><h1>Contact us</h1><p>We usually reply within 24 hours.</p></div></div>
 <div class="prose">
 <table class="info">
@@ -315,5 +346,15 @@ when booking, within the service areas shown in the app.</p>
 <h2>6. Contact</h2>
 <p>For any cancellation or refund question: <a href="mailto:{{email}}">{{email}}</a> &middot; {{phone}}</p>
 """)
+
+# ---------- For search engines ----------
+with open(os.path.join(HERE, "sitemap.xml"), "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+    for u in PAGES:
+        pri = "1.0" if u == SITE else "0.5"
+        f.write(f"  <url><loc>{u}</loc><lastmod>{date.today().isoformat()}</lastmod><priority>{pri}</priority></url>\n")
+    f.write("</urlset>\n")
+with open(os.path.join(HERE, "robots.txt"), "w", encoding="utf-8") as f:
+    f.write(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
 
 print("built", sorted(f for f in os.listdir(HERE) if f.endswith(".html")))
